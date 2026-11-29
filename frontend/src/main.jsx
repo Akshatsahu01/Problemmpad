@@ -5,4 +5,5 @@ import App from './App.jsx';
 import './style.css';
 import './light.css';
 import './pookie.css';
+import './firebase.js';
 createRoot(document.getElementById('root')).render(<React.StrictMode><BrowserRouter><App/></BrowserRouter></React.StrictMode>);

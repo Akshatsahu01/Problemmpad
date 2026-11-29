@@ -15,6 +15,29 @@
 .run-case summary>svg{color:#82909d;transition:transform .15s}
 .run-case[open] summary>svg{transform:rotate(180deg)}
 .run-case-details{padding:3px 0 11px}
+.case-hint {
+  margin-block-start: 10px;
+  min-width: 0;
+}
+.case-hint-card {
+  padding: 10px 12px;
+  border-inline-start: 3px solid currentColor;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.case-hint-card strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.case-hint-card p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .output-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .output-comparison>div,.execution-error{min-width:0}
 .output-comparison label,.execution-error label{display:block;margin:4px 0 6px;color:#8493a1;font-size:9px;text-transform:uppercase;letter-spacing:.06em}
