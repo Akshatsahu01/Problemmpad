@@ -931,25 +931,37 @@ function ProblemForm() {
     }
   };
   const parseAI = async () => {
+    if (ai || !form.statement.trim()) return;
     setAi(true);
     setErr("");
     try {
-      const { data } = await api.post("/ai/parse-problem", {
-        text: form.statement,
+      localFirstModel.initializeDeviceModel().catch(() => {});
+      const prompt = [
+        "Organize the programming problem below into a JSON object. Return only JSON.",
+        "Use string fields title, statement, inputFormat, outputFormat, constraints and difficulty, and an array of strings for topics.",
+        "Preserve the problem requirements. Omit missing details. Do not invent constraints or solve the problem.",
+        JSON.stringify(form.statement.slice(0, 12000)),
+      ].join("\n");
+      const { response } = await localFirstModel.generateContent(prompt);
+      const draft = JSON.parse(response.text().trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""));
+      if (!draft || typeof draft.statement !== "string" || !draft.statement.trim()) {
+        throw new Error("The AI returned an incomplete draft. Please try again.");
+      }
+      logGenerationSource(response.inferenceSource, "Problem draft generated");
+      setForm((current) => {
+        const updated = { ...current };
+        for (const key of ["title", "statement", "inputFormat", "outputFormat", "constraints"]) {
+          if (current[key] === form[key] && typeof draft[key] === "string" && draft[key].trim()) {
+            updated[key] = key === "title" ? draft[key].trim().slice(0, 160) : draft[key].trim();
+          }
+        }
+        if (current.difficulty === form.difficulty)
+          updated.difficulty = normalizeDifficulty(draft.difficulty, current.difficulty);
+        if (current.topics === form.topics && Array.isArray(draft.topics)) {
+          updated.topics = draft.topics.filter(topic => typeof topic === "string" && topic.trim()).join(", ") || current.topics;
+        }
+        return updated;
       });
-      setForm((current) => ({
-        ...current,
-        ...data.problem,
-        difficulty: normalizeDifficulty(data.problem.difficulty, current.difficulty),
-        title: asText(data.problem.title ?? current.title),
-        statement: asText(data.problem.statement ?? current.statement),
-        inputFormat: asText(data.problem.inputFormat ?? current.inputFormat),
-        outputFormat: asText(data.problem.outputFormat ?? current.outputFormat),
-        constraints: asText(data.problem.constraints ?? current.constraints),
-        topics: Array.isArray(data.problem.topics)
-          ? data.problem.topics.join(", ")
-          : current.topics,
-      }));
     } catch (e) {
       setErr(aiErrorMessage(e, "AI parsing failed. You can continue entering the problem manually."));
     } finally {
@@ -1014,7 +1026,7 @@ function ProblemForm() {
           <button
             className="ai-parse-btn"
             onClick={parseAI}
-            disabled={!form.statement || ai}
+            disabled={!form.statement.trim() || ai}
           >
             <BrainCircuit size={16} />
             {ai ? "Reading your problem…" : "Use AI to organize statement"}
