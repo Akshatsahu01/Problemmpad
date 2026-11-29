@@ -5,6 +5,10 @@ import {
   GoogleAIBackend,
   InferenceMode,
 } from "firebase/ai";
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+} from "firebase/app-check";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -16,6 +20,12 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+initializeAppCheck(app, {
+  provider: new ReCaptchaEnterpriseProvider(
+    import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY
+  ),
+  isTokenAutoRefreshEnabled: true,
+});
 const ai = getAI(app, { backend: new GoogleAIBackend() });
 
 export const localFirstModel = getGenerativeModel(ai, {
