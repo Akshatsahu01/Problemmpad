@@ -64,3 +64,11 @@ test('rejects malformed or oversized Gemini test suites', () => {
   assert.equal(normalizeGeneratedTests([{ input: 'x' }]), null);
   assert.equal(normalizeGeneratedTests(Array.from({ length: 9 }, () => ({ input: '', expectedOutput: '' }))), null);
 });
+
+test('AI inputs must preserve the structured arguments demonstrated by a sample', () => {
+  const problem = { tests: [{ source: 'manual', visibility: 'sample', input: '[[1, 2]] "find me"' }] };
+  assert.equal(normalizeGeneratedInput('[[3], [4, 5]] "new target"', problem), '[[3], [4, 5]] "new target"');
+  assert.equal(normalizeGeneratedInput('[3, 4] "new target"', problem), null);
+  assert.equal(normalizeGeneratedInput('[[3]]', problem), null);
+  assert.equal(normalizeGeneratedInput('[1, nope] 5', {inputFormat: 'array and target'}), null);
+});
