@@ -15,6 +15,20 @@
 .run-case summary>svg{color:#82909d;transition:transform .15s}
 .run-case[open] summary>svg{transform:rotate(180deg)}
 .run-case-details{padding:3px 0 11px}
+.correction-dialog {
+  margin: auto;
+  width: min(680px, 92vw);
+  max-height: 80vh;
+  overflow: auto;
+  padding: 20px;
+  color: inherit;
+  background: var(--panel, Canvas);
+  border: 1px solid currentColor;
+  border-radius: 10px;
+}
+.correction-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.correction-dialog pre { overflow: auto; max-height: 50vh; padding-block: 12px; }
+.correction-dialog p { margin-block: 12px; }
 .case-hint {
   margin-block-start: 10px;
   min-width: 0;
