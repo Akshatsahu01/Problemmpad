@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import AiResultButton from "./AiResultButton.jsx";
+import AiSourceBadge from "./AiSourceBadge.jsx";
 import { BookOpen } from "lucide-react";
 import { localFirstModel, cloudModel } from "./firebase.js";
 import { generateReview } from "./ai/review.js";
@@ -47,6 +48,7 @@ export default function CodeReview({ problem, language, code, result, disabled }
     <dialog ref={dialog} className="correction-dialog" aria-label="AI code review">
       <header className="correction-heading"><BookOpen size={18} /><h3>AI code review</h3></header>
       <div className="correction-body correction-explanation">
+        {review && <AiSourceBadge source={review.source} />}
         {review && <ReactMarkdown skipHtml disallowedElements={["img"]}>{review.markdown}</ReactMarkdown>}
       </div>
       <footer className="correction-footer"><button className="reset-code-btn" onClick={() => dialog.current.close()}>Close</button></footer>
