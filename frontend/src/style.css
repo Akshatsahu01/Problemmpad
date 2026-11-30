@@ -117,3 +117,25 @@
   0%, 100% { opacity: .65; transform: scale(.9); }
   50% { opacity: 1; transform: scale(1.08); }
 }
+
+.ai-source-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  margin-block: 8px;
+}
+.ai-source-note small { color: var(--text); font-size: 12px; }
+.ai-source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.ai-source-badge[data-source="on_device"] { color: var(--green); }
+.ai-source-badge[data-source="in_cloud"] { color: var(--blue); }
