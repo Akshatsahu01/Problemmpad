@@ -15,7 +15,7 @@ ProblemPad is a personal DSA problem library with an integrated editor, saved dr
 
 **On-device test generation** — the green message confirms the device generated the test cases in this earlier version of the UI.
 
-![Test generator reporting “Generated on your device”](docs/demo/on-device-tests.png)
+![Test generator reporting “Generated on your device”](docs/demo/on-device AI test case generation.png)
 
 **Cloud code correction** — the editor shows the Cloud fallback badge beside Correction available.
 
