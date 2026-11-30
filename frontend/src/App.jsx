@@ -1,4 +1,6 @@
 import { correctionPrompt, parseCorrection } from "./ai/correction.js";
+import CodeReview from "./CodeReview.jsx";
+import AiResultButton from "./AiResultButton.jsx";
 import React, {
   createContext,
   useContext,
@@ -1517,6 +1519,7 @@ function Workspace() {
               <i /> Saved
             </span>
             <div className="editor-options">
+              <CodeReview key={`review-${id}-${language}`} {...{problem, language, code, result}} disabled={!draftReady || busy} />
               <CodeCorrection key={id + language} {...{problem, language, code, result}}
                 disabled={!draftReady || busy} onApply={fixed => { setCode(fixed); setResult(null); }} />
               <button
@@ -1778,7 +1781,7 @@ function CodeCorrection({ problem, language, code, result, disabled, onApply }) 
       }, controller.signal);
       if (controller.signal.aborted) return;
       logGenerationSource(answer.source, "Correction and explanation generated");
-      setReview({ ...answer, original: code });
+      setReview({ ...answer, original: code, viewed: false });
       setStage("ready");
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -1791,12 +1794,12 @@ function CodeCorrection({ problem, language, code, result, disabled, onApply }) 
   const labels = { idle: "Correct with AI", loading: "Preparing explanation...", ready: "Explanation Available", error: "Retry Correct with AI" };
   const stale = review && review.original !== code;
   return <>
-    <button className={`reset-code-btn correction-trigger ${stage}`} type="button"
+    <AiResultButton ready={stage === "ready"} viewed={review?.viewed}
+      icon={stage === "loading" ? <span className="spinner" aria-hidden="true" /> : <BrainCircuit size={14} />}
       disabled={stage === "loading" || (stage !== "ready" && (disabled || !code.trim()))}
-      onClick={stage === "ready" ? () => dialog.current.showModal() : prepare}>
-      {stage === "loading" ? <span className="spinner" aria-hidden="true" /> : <BrainCircuit size={14} />}
+      onClick={stage === "ready" ? () => { dialog.current.showModal(); setReview({ ...review, viewed: true }); } : prepare}>
       {labels[stage]}
-    </button>
+    </AiResultButton>
     <dialog ref={dialog} className="correction-dialog" aria-label="Review AI correction">
       {review && <>
         <header className="correction-heading"><BrainCircuit size={20} /><h3>Review AI correction</h3></header>
