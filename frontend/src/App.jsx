@@ -561,7 +561,13 @@ function Dashboard() {
     <div className="page-content">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">TUESDAY, OCTOBER 21</div>
+          <div className="eyebrow">
+            {new Date().toLocaleDateString(undefined, {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })}
+          </div>
           <h1>
             Your workspace<span className="heading-period">.</span>
           </h1>
