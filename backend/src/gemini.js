@@ -18,6 +18,7 @@ export async function generateGeminiContentWithFallback(client, request, models,
   let lastUnavailable;
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
+      request.config?.abortSignal?.throwIfAborted();
       try {
         return await client.models.generateContent({ ...request, model });
       } catch (error) {
