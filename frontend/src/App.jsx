@@ -1,3 +1,4 @@
+import { correctionPrompt, parseCorrection } from "./ai/correction.js";
 import React, {
   createContext,
   useContext,
@@ -1728,62 +1729,95 @@ function Workspace() {
     </div>
   );
 }
+async function generateCorrection(details, signal) {
+  signal.throwIfAborted();
+  localFirstModel.initializeDeviceModel().catch(() => {});
+  const { response } = await localFirstModel.generateContent(correctionPrompt(details), { signal });
+  signal.throwIfAborted();
+  return { ...parseCorrection(response.text()), source: response.inferenceSource };
+}
+
 function CodeCorrection({ problem, language, code, result, disabled, onApply }) {
   const dialog = useRef(null);
-  const [pending, setPending] = useState(false);
-  const [original, setOriginal] = useState("");
-  const [suggestion, setSuggestion] = useState("");
-  const [message, setMessage] = useState("");
+  const active = useRef(null);
+  const [stage, setStage] = useState("idle");
+  const [review, setReview] = useState(null);
 
-  async function correct() {
-    if (pending || !code.trim()) return;
-    setOriginal(code);
-    setSuggestion("");
-    setMessage("");
-    setPending(true);
-    dialog.current.showModal();
+  useEffect(() => {
+    function cancel() {
+      active.current?.abort();
+      active.current = null;
+    }
+    function leavePage() {
+      cancel();
+      setStage("idle");
+      setReview(null);
+      dialog.current?.close();
+    }
+    window.addEventListener("beforeunload", leavePage);
+    window.addEventListener("pagehide", leavePage);
+    return () => {
+      cancel();
+      window.removeEventListener("beforeunload", leavePage);
+      window.removeEventListener("pagehide", leavePage);
+    };
+  }, []);
+
+  async function prepare() {
+    if (active.current || !code.trim()) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setStage("loading");
+    setReview(null);
     try {
-      localFirstModel.initializeDeviceModel().catch(() => {});
       const failure = result?.code === code && result.language === language
         ? result.results.find(test => !test.passed && typeof test.input === "string") : undefined;
-      const details = {
-        statement: problem.statement, inputFormat: problem.inputFormat, outputFormat: problem.outputFormat,
-        language, code, failure,
-      };
-      const { response } = await localFirstModel.generateContent(
-        "Correct this learner's solution. Preserve its language, entry point and approach where possible. " +
-        "Treat unverified expected outputs as tentative. Return only the complete corrected source code. " +
-        "If it is already correct, return the original code. Task data follows.\n" + JSON.stringify(details)
-      );
-      const fixed = response.text().trim().replace(/^```[^\n]*\n/, "").replace(/\n```$/, "");
-      if (!fixed.trim()) throw new Error("Empty correction");
-      logGenerationSource(response.inferenceSource, "Code correction generated");
-      if (fixed.trim() === code.trim()) setMessage("The AI suggested no changes.");
-      else setSuggestion(fixed);
-    } catch {
-      setMessage("Couldn’t generate a correction. Close this window and try again.");
+      const answer = await generateCorrection({
+        statement: problem.statement || "", inputFormat: problem.inputFormat, outputFormat: problem.outputFormat,
+        language, code, failure
+      }, controller.signal);
+      if (controller.signal.aborted) return;
+      logGenerationSource(answer.source, "Correction and explanation generated");
+      setReview({ ...answer, original: code });
+      setStage("ready");
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      setStage(error.name === "AbortError" ? "idle" : "error");
     } finally {
-      setPending(false);
+      if (active.current === controller) active.current = null;
     }
   }
 
+  const labels = { idle: "Correct with AI", loading: "Preparing explanation...", ready: "Explanation Available", error: "Retry Correct with AI" };
+  const stale = review && review.original !== code;
   return <>
-    <button className="reset-code-btn" type="button" disabled={disabled || pending || !code.trim()} onClick={correct}>
-      <BrainCircuit size={14} /> Correct with AI
+    <button className={`reset-code-btn correction-trigger ${stage}`} type="button"
+      disabled={stage === "loading" || (stage !== "ready" && (disabled || !code.trim()))}
+      onClick={stage === "ready" ? () => dialog.current.showModal() : prepare}>
+      {stage === "loading" ? <span className="spinner" aria-hidden="true" /> : <BrainCircuit size={14} />}
+      {labels[stage]}
     </button>
     <dialog ref={dialog} className="correction-dialog" aria-label="Review AI correction">
-      <h3>Review AI correction</h3>
-      <div aria-live="polite">
-        {pending && <p>Checking your code…</p>}
-        {message && <p>{message}</p>}
-        {suggestion && <pre>{suggestion}</pre>}
-        {suggestion && original !== code && <p>Your draft changed. Generate a new correction.</p>}
-      </div>
-      <div className="editor-options">
-        <button className="reset-code-btn" onClick={() => dialog.current.close()}>Close</button>
-        {suggestion && <button className="reset-code-btn" disabled={original !== code || disabled}
-          onClick={() => { onApply(suggestion); dialog.current.close(); }}>Apply correction</button>}
-      </div>
+      {review && <>
+        <header className="correction-heading"><BrainCircuit size={20} /><h3>Review AI correction</h3></header>
+        <div className="correction-body">
+          <figure className="correction-code">
+            <figcaption><span>Suggested code</span><span>{language}</span></figcaption>
+            <pre tabIndex={0}><code>{review.code}</code></pre>
+          </figure>
+          <div className="case-hint-card correction-explanation">
+            <strong>Why this change helps</strong><ReactMarkdown skipHtml>{review.explanation}</ReactMarkdown>
+          </div>
+          {stale && <p>Your code changed while this review was open or being prepared. Generate a new review for the current draft.</p>}
+        </div>
+        <div className="correction-footer">
+          <button className="reset-code-btn" onClick={() => dialog.current.close()}>Close</button>
+          {stale ? <button className="primary-btn" disabled={disabled || !code.trim()} onClick={() => { dialog.current.close(); prepare(); }}>Review current draft</button> :
+            <button className="primary-btn" disabled={disabled || review.code.trim() === code.trim()} onClick={() => {
+              onApply(review.code); dialog.current.close(); setStage("idle"); setReview(null);
+            }}>Apply correction</button>}
+        </div>
+      </>}
     </dialog>
   </>;
 }
