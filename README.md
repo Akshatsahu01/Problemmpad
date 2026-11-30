@@ -86,3 +86,7 @@ MVP limitations: authentication uses browser local storage tokens; use HTTPS in 
 - `npm run build`: frontend production build.
 - `npm --prefix backend test`: backend Node test runner.
 - `npm --prefix backend start`: production API process.
+
+## License
+
+ProblemPad is licensed under the [Apache License, Version 2.0](LICENSE).
