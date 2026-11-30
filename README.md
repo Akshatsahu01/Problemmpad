@@ -2,6 +2,27 @@
 
 ProblemPad is a personal DSA problem library with an integrated editor, saved drafts, test cases, Firebase-powered hybrid AI, and OnlineCompiler.io-backed code execution.
 
+**[Try the live demo](https://problempad-gy2q.onrender.com)**
+
+## See hybrid AI in action
+
+1. Sign in or create an account. Open a problem from **My problems**. If your library is empty, choose **New problem** and create a simple one that asks you to return the sum of two numbers.
+2. In the editor, enter a solution with a small mistake. For the sum example, use `return a - b` inside a Python method that accepts `a` and `b`. Click **Correct with AI**. You can keep editing while it runs.
+3. When **Correction available** appears, read the badge beside it. **On-device AI** means the browser generated this result locally. **Cloud fallback** means Firebase used the cloud model for this request. Click **Correction available** to inspect the suggested fix.
+
+<details>
+<summary>See both outcomes from real ProblemPad runs</summary>
+
+**On-device test generation** — the green message confirms the device generated the test cases in this earlier version of the UI.
+
+![Test generator reporting “Generated on your device”](docs/demo/on-device-tests.png)
+
+**Cloud code correction** — the editor shows the Cloud fallback badge beside Correction available.
+
+![Correct with AI result with the Cloud fallback badge](docs/demo/cloud-correction.png)
+
+</details>
+
 ## Stack and layout
 
 - `frontend/`: React 19, Vite, React Router, Tailwind CSS, Monaco, Firebase AI Logic, Axios and Lucide.
